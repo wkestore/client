@@ -1,0 +1,16 @@
+@media (prefers-reduced-motion: no-preference) {
+  .reveal {
+    animation: art-reveal 420ms ease-out both;
+  }
+}
+
+@keyframes art-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
