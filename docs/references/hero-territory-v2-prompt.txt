@@ -1,0 +1,8 @@
+Generated with the built-in image_gen tool for the W’ke home hero, alternative v2.
+Asset: assets/images/hero-territory-v2.png
+Purpose: artistic botanical atmosphere; not a photograph of a specific real location.
+
+Use case: photorealistic-natural.
+Asset type: atmospheric photograph for the hero of W’ke, a warm botanical family storefront connected to the territory.
+Primary request: create a premium editorial nature photograph, wide landscape 3:2 composition, of lush tropical leaves beside a quiet shallow stream in a Colombian Amazon foothill inspired environment. Rich natural green foliage, a few soft rust red heliconia accents at the edge, wet smooth river stones, delicate morning sunlight filtering through canopy and atmospheric haze. Foreground leaves frame the right side, stream and warm light create calm breathing room at the center left. Low eye level, tactile true-to-life textures, gentle film grain, muted olive greens and warm cream highlights, natural contrast, photographic realism. Should feel intimate, quiet, artisanal, and alive, like an independent botanical journal cover. This is an artistic atmospheric scene, not a photograph of a specific real place.
+Constraints: landscape image only; no typography, no text, no UI, no borders, no logos, no bottles, no products, no packaging, no people, no symbols or invented cultural motifs, no watermark. Avoid oversaturated neon greens and CGI appearance.

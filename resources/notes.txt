@@ -1,0 +1,6 @@
+redimensionar:
+convert background_2.png -trim +repage -resize 540x background_2.png
+
+comprimir:
+cwebp -q 80 -m 6 -alpha_q 100   background_4.png -o background_4.webp
+
