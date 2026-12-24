@@ -16,13 +16,13 @@ function SubmitButton({
   selectedVariantId: string | undefined;
 }) {
   const buttonClasses =
-    "relative flex w-full items-center justify-center rounded-full bg-blue-600 p-4 tracking-wide text-white";
+    "relative flex min-h-14 w-full items-center justify-center bg-[#D92F36] px-6 py-4 text-xs font-semibold uppercase tracking-[0.08em] text-white transition-colors hover:bg-[#B9252B] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D92F36]";
   const disabledClasses = "cursor-not-allowed opacity-60 hover:opacity-60";
 
   if (!availableForSale) {
     return (
       <button disabled className={clsx(buttonClasses, disabledClasses)}>
-        Out Of Stock
+        Agotado por ahora
       </button>
     );
   }
@@ -37,14 +37,14 @@ function SubmitButton({
         <div className="absolute left-0 ml-4">
           <PlusIcon className="h-5" />
         </div>
-        Add To Cart
+        Añadir al carrito
       </button>
     );
   }
 
   return (
     <button
-      aria-label="Add to cart"
+      aria-label="Añadir al carrito"
       className={clsx(buttonClasses, {
         "hover:opacity-90": true,
       })}
@@ -52,38 +52,38 @@ function SubmitButton({
       <div className="absolute left-0 ml-4">
         <PlusIcon className="h-5" />
       </div>
-      Add To Cart
+      Añadir al carrito
     </button>
   );
 }
 
 export function AddToCart({ product }: { product: Product }) {
-  const { variants, availableForSale } = product;
+  const { variants } = product;
   const { addCartItem } = useCart();
   const searchParams = useSearchParams();
   const [message, formAction] = useActionState(addItem, null);
 
-  const variant = variants.find((variant: ProductVariant) =>
-    variant.selectedOptions.every(
-      (option) => option.value === searchParams.get(option.name.toLowerCase()),
-    ),
+  const selectedVariant = variants.find(
+    (variant: ProductVariant) =>
+      variant.availableForSale &&
+      variant.selectedOptions.every((option) => {
+        const selectedValue = searchParams.get(option.name.toLowerCase());
+        return !selectedValue || selectedValue === option.value;
+      }),
   );
-  const defaultVariantId = variants.length === 1 ? variants[0]?.id : undefined;
-  const selectedVariantId = variant?.id || defaultVariantId;
+  const selectedVariantId = selectedVariant?.id;
   const addItemAction = formAction.bind(null, selectedVariantId);
-  const finalVariant = variants.find(
-    (variant) => variant.id === selectedVariantId,
-  )!;
 
   return (
     <form
       action={async () => {
-        addCartItem(finalVariant, product);
+        if (!selectedVariant) return;
+        addCartItem(selectedVariant, product);
         addItemAction();
       }}
     >
       <SubmitButton
-        availableForSale={availableForSale}
+        availableForSale={selectedVariant?.availableForSale ?? false}
         selectedVariantId={selectedVariantId}
       />
       <p aria-live="polite" className="sr-only" role="status">

@@ -9,6 +9,26 @@ export const getProductQuery = /* GraphQL */ `
   ${productFragment}
 `;
 
+export const getArtworkMetafieldsQuery = /* GraphQL */ `
+  query getArtworkMetafields($handle: String!) {
+    product(handle: $handle) {
+      metafields(
+        identifiers: [
+          { namespace: "wke", key: "medium" }
+          { namespace: "wke", key: "dimensions" }
+          { namespace: "wke", key: "year" }
+          { namespace: "wke", key: "work_type" }
+          { namespace: "wke", key: "edition" }
+          { namespace: "wke", key: "framing" }
+        ]
+      ) {
+        key
+        value
+      }
+    }
+  }
+`;
+
 export const getProductsQuery = /* GraphQL */ `
   query getProducts(
     $sortKey: ProductSortKeys

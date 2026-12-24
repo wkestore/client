@@ -251,6 +251,27 @@ export type ShopifyProductOperation = {
   };
 };
 
+export type ArtworkMetafieldKey =
+  | "medium"
+  | "dimensions"
+  | "year"
+  | "work_type"
+  | "edition"
+  | "framing";
+
+export type ArtworkDetails = Partial<Record<ArtworkMetafieldKey, string>>;
+
+export type ShopifyArtworkMetafieldsOperation = {
+  data: {
+    product: {
+      metafields: Array<{ key: ArtworkMetafieldKey; value: string } | null>;
+    } | null;
+  };
+  variables: {
+    handle: string;
+  };
+};
+
 export type ShopifyProductRecommendationsOperation = {
   data: {
     productRecommendations: ShopifyProduct[];

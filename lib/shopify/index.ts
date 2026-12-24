@@ -27,12 +27,14 @@ import {
 import { getMenuQuery } from "./queries/menu";
 import { getPageQuery, getPagesQuery } from "./queries/page";
 import {
+  getArtworkMetafieldsQuery,
   getProductQuery,
   getProductRecommendationsQuery,
   getProductsQuery,
 } from "./queries/product";
 import {
   Cart,
+  ArtworkDetails,
   Collection,
   Connection,
   Image,
@@ -40,6 +42,7 @@ import {
   Page,
   Product,
   ShopifyAddToCartOperation,
+  ShopifyArtworkMetafieldsOperation,
   ShopifyCart,
   ShopifyCartOperation,
   ShopifyCollection,
@@ -63,6 +66,19 @@ const domain = process.env.SHOPIFY_STORE_DOMAIN
   : "";
 const endpoint = domain ? `${domain}${SHOPIFY_GRAPHQL_API_ENDPOINT}` : "";
 const key = process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN!;
+export const isShopifyConfigured = Boolean(endpoint && key);
+
+const createEmptyCart = (): Cart => ({
+  id: undefined,
+  checkoutUrl: "",
+  totalQuantity: 0,
+  lines: [],
+  cost: {
+    subtotalAmount: { amount: "0", currencyCode: "USD" },
+    totalAmount: { amount: "0", currencyCode: "USD" },
+    totalTaxAmount: { amount: "0", currencyCode: "USD" },
+  },
+});
 
 type ExtractVariables<T> = T extends { variables: object }
   ? T["variables"]
@@ -274,6 +290,11 @@ export async function getCart(): Promise<Cart | undefined> {
 
   const cartId = (await cookies()).get("cartId")?.value;
 
+  // Keep the storefront preview usable without Shopify credentials.
+  if (!isShopifyConfigured) {
+    return createEmptyCart();
+  }
+
   if (!cartId) {
     return undefined;
   }
@@ -458,6 +479,31 @@ export async function getProduct(handle: string): Promise<Product | undefined> {
   });
 
   return reshapeProduct(res.body.data.product, false);
+}
+
+export async function getArtworkDetails(
+  handle: string,
+): Promise<ArtworkDetails> {
+  "use cache";
+  cacheTag(TAGS.products);
+  cacheLife("days");
+
+  if (!endpoint) return {};
+
+  try {
+    const res = await shopifyFetch<ShopifyArtworkMetafieldsOperation>({
+      query: getArtworkMetafieldsQuery,
+      variables: { handle },
+    });
+    return Object.fromEntries(
+      (res.body.data.product?.metafields ?? [])
+        .filter((metafield) => metafield?.value)
+        .map((metafield) => [metafield!.key, metafield!.value]),
+    ) as ArtworkDetails;
+  } catch {
+    // Artwork details are optional; product purchase data remains available.
+    return {};
+  }
 }
 
 export async function getProductRecommendations(

@@ -6,12 +6,18 @@ import type {
   Product,
   ProductVariant,
 } from "lib/shopify/types";
+import {
+  previewProducts,
+  previewRiegoPresentations,
+} from "lib/storefront/preview-products";
 import React, {
   createContext,
   use,
   useContext,
   useMemo,
   useOptimistic,
+  useEffect,
+  useState,
 } from "react";
 
 type UpdateType = "plus" | "minus" | "delete";
@@ -28,9 +34,92 @@ type CartAction =
 
 type CartContextType = {
   cartPromise: Promise<Cart | undefined>;
+  previewMode: boolean;
+  previewReady: boolean;
+  previewQuantities: PreviewQuantities;
+  addPreviewItem: (productId: string) => void;
+  updatePreviewItem: (productId: string, updateType: UpdateType) => void;
 };
 
 const CartContext = createContext<CartContextType | undefined>(undefined);
+const previewStorageKey = "wke-preview-cart";
+type PreviewQuantities = Record<string, number>;
+const previewCartEntries = previewProducts.flatMap((product) =>
+  product.id === "preview-riego"
+    ? previewRiegoPresentations.map((presentation) => ({
+        id: presentation.id,
+        product,
+        title: presentation.volume,
+        price: presentation.price,
+      }))
+    : product.price
+      ? [
+          {
+            id: product.id,
+            product,
+            title: "Default Title",
+            price: Number(product.price.amount),
+          },
+        ]
+      : [],
+);
+
+function readPreviewQuantities(): PreviewQuantities {
+  try {
+    const saved = JSON.parse(localStorage.getItem(previewStorageKey) ?? "{}");
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return {};
+    return Object.fromEntries(
+      previewCartEntries
+        .map((entry) => [entry.id, saved[entry.id]])
+        .filter(
+          (entry): entry is [string, number] =>
+            Number.isSafeInteger(entry[1]) && entry[1] > 0 && entry[1] <= 99,
+        ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+function buildPreviewCart(quantities: PreviewQuantities): Cart {
+  const lines: CartItem[] = previewCartEntries.flatMap((entry) => {
+    const { product } = entry;
+    const quantity = quantities[entry.id] ?? 0;
+    if (!quantity) return [];
+    return [
+      {
+        id: undefined,
+        quantity,
+        cost: {
+          totalAmount: {
+            amount: (entry.price * quantity).toString(),
+            currencyCode: "COP",
+          },
+        },
+        merchandise: {
+          id: entry.id,
+          title: entry.title,
+          selectedOptions:
+            entry.title === "Default Title"
+              ? []
+              : [{ name: "presentacion", value: entry.title }],
+          product: {
+            id: product.id,
+            handle: product.id,
+            title: product.title,
+            featuredImage: {
+              url: product.image ?? "",
+              altText: product.title,
+              width: 1,
+              height: 1,
+            },
+          },
+        },
+      },
+    ];
+  });
+  return { ...createEmptyCart(), ...updateCartTotals(lines), lines };
+}
 
 function calculateItemCost(quantity: number, price: string): string {
   return (Number(price) * quantity).toString();
@@ -193,12 +282,74 @@ function cartReducer(state: Cart | undefined, action: CartAction): Cart {
 export function CartProvider({
   children,
   cartPromise,
+  previewMode,
 }: {
   children: React.ReactNode;
   cartPromise: Promise<Cart | undefined>;
+  previewMode: boolean;
 }) {
+  const [previewQuantities, setPreviewQuantities] = useState<PreviewQuantities>(
+    {},
+  );
+  const [previewHydrated, setPreviewHydrated] = useState(false);
+
+  useEffect(() => {
+    if (!previewMode) return;
+    setPreviewQuantities(readPreviewQuantities());
+    setPreviewHydrated(true);
+  }, [previewMode]);
+
+  useEffect(() => {
+    if (!previewMode || !previewHydrated) return;
+    try {
+      localStorage.setItem(
+        previewStorageKey,
+        JSON.stringify(previewQuantities),
+      );
+    } catch {
+      // The preview cart still works for this visit if storage is unavailable.
+    }
+  }, [previewMode, previewHydrated, previewQuantities]);
+
+  const addPreviewItem = (productId: string) => {
+    if (
+      !previewMode ||
+      !previewCartEntries.some((entry) => entry.id === productId)
+    )
+      return;
+    setPreviewQuantities((current) => ({
+      ...current,
+      [productId]: Math.min((current[productId] ?? 0) + 1, 99),
+    }));
+  };
+
+  const updatePreviewItem = (productId: string, updateType: UpdateType) => {
+    setPreviewQuantities((current) => {
+      const quantity = current[productId] ?? 0;
+      const nextQuantity =
+        updateType === "delete"
+          ? 0
+          : updateType === "plus"
+            ? Math.min(quantity + 1, 99)
+            : Math.max(quantity - 1, 0);
+      const next = { ...current };
+      if (nextQuantity) next[productId] = nextQuantity;
+      else delete next[productId];
+      return next;
+    });
+  };
+
   return (
-    <CartContext.Provider value={{ cartPromise }}>
+    <CartContext.Provider
+      value={{
+        cartPromise,
+        previewMode,
+        previewReady: previewHydrated,
+        previewQuantities,
+        addPreviewItem,
+        updatePreviewItem,
+      }}
+    >
       {children}
     </CartContext.Provider>
   );
@@ -215,8 +366,16 @@ export function useCart() {
     initialCart,
     cartReducer,
   );
+  const previewCart = useMemo(
+    () => buildPreviewCart(context.previewQuantities),
+    [context.previewQuantities],
+  );
 
   const updateCartItem = (merchandiseId: string, updateType: UpdateType) => {
+    if (context.previewMode) {
+      context.updatePreviewItem(merchandiseId, updateType);
+      return;
+    }
     updateOptimisticCart({
       type: "UPDATE_ITEM",
       payload: { merchandiseId, updateType },
@@ -227,12 +386,12 @@ export function useCart() {
     updateOptimisticCart({ type: "ADD_ITEM", payload: { variant, product } });
   };
 
-  return useMemo(
-    () => ({
-      cart: optimisticCart,
-      updateCartItem,
-      addCartItem,
-    }),
-    [optimisticCart],
-  );
+  return {
+    cart: context.previewMode ? previewCart : optimisticCart,
+    previewMode: context.previewMode,
+    previewReady: context.previewReady,
+    updateCartItem,
+    addCartItem,
+    addPreviewItem: context.addPreviewItem,
+  };
 }

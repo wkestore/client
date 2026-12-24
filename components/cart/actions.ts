@@ -5,6 +5,7 @@ import {
   addToCart,
   createCart,
   getCart,
+  isShopifyConfigured,
   removeFromCart,
   updateCart,
 } from "lib/shopify";
@@ -14,17 +15,20 @@ import { redirect } from "next/navigation";
 
 export async function addItem(
   prevState: any,
-  selectedVariantId: string | undefined
+  selectedVariantId: string | undefined,
 ) {
   if (!selectedVariantId) {
-    return "Error adding item to cart";
+    return "No se pudo añadir el producto al carrito";
   }
 
   try {
+    if (!(await cookies()).get("cartId")?.value) {
+      await createCartAndSetCookie();
+    }
     await addToCart([{ merchandiseId: selectedVariantId, quantity: 1 }]);
     updateTag(TAGS.cart);
   } catch (e) {
-    return "Error adding item to cart";
+    return "No se pudo añadir el producto al carrito";
   }
 }
 
@@ -37,7 +41,7 @@ export async function removeItem(prevState: any, merchandiseId: string) {
     }
 
     const lineItem = cart.lines.find(
-      (line) => line.merchandise.id === merchandiseId
+      (line) => line.merchandise.id === merchandiseId,
     );
 
     if (lineItem && lineItem.id) {
@@ -56,7 +60,7 @@ export async function updateItemQuantity(
   payload: {
     merchandiseId: string;
     quantity: number;
-  }
+  },
 ) {
   const { merchandiseId, quantity } = payload;
 
@@ -68,7 +72,7 @@ export async function updateItemQuantity(
     }
 
     const lineItem = cart.lines.find(
-      (line) => line.merchandise.id === merchandiseId
+      (line) => line.merchandise.id === merchandiseId,
     );
 
     if (lineItem && lineItem.id) {
@@ -101,6 +105,7 @@ export async function redirectToCheckout() {
 }
 
 export async function createCartAndSetCookie() {
+  if (!isShopifyConfigured) return;
   let cart = await createCart();
   (await cookies()).set("cartId", cart.id!);
 }
