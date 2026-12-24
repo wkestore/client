@@ -1,73 +1,65 @@
-> [!WARNING]
-> This repository is archived and the template is deprecated. Development has moved to [vercel/shop](https://github.com/vercel/shop), Vercel's Shopify storefront built with Next.js.
+# W’ke
 
-# Next.js Commerce
+Sitio de W’ke: una tienda y espacio editorial para presentar productos,
+artesanías, arte y la historia del territorio. Está construido con Next.js y
+Shopify Storefront API.
 
-A high-performance, server-rendered Next.js App Router ecommerce application.
+## Secciones
 
-This template uses React Server Components, Server Actions, `Suspense`, `useOptimistic`, and more.
+- `/`: portada con producto destacado, categorías, territorio, arte y contacto.
+- `/tienda`: catálogo de productos.
+- `/product/[handle]`: ficha de producto o de una obra.
+- `/arte`: colección de obras disponibles.
+- `/nuestra_historia` y `/nuestra-historia`: historia de W’ke.
+- `/contacto`: información y formulario de contacto.
+- `/cuenta`: vista de cuenta de muestra.
+- `/search`: búsqueda y colecciones de Shopify.
 
-> [!NOTE]
-> Looking for Next.js Commerce v1? View the [code](https://github.com/vercel/commerce/tree/v1) and [release notes](https://github.com/vercel/commerce/releases/tag/v1).
+## Requisitos
 
-## Providers
+- Node.js compatible con Next.js 15.
+- pnpm.
+- Credenciales de Shopify Storefront API para usar el catálogo y carrito reales.
 
-Vercel is happy to partner and work with any commerce provider to help them get a similar template up and running and listed below. Alternative providers should be able to fork this repository and swap out the `lib/shopify` file with their own implementation while leaving the rest of the template mostly unchanged.
+## Desarrollo local
 
-- Shopify (this repository)
-- [BigCommerce](https://github.com/bigcommerce/nextjs-commerce) ([Demo](https://next-commerce-v2.vercel.app/))
-- [Ecwid by Lightspeed](https://github.com/Ecwid/ecwid-nextjs-commerce/) ([Demo](https://ecwid-nextjs-commerce.vercel.app/))
-- [Geins](https://github.com/geins-io/vercel-nextjs-commerce) ([Demo](https://geins-nextjs-commerce-starter.vercel.app/))
-- [Medusa](https://github.com/medusajs/vercel-commerce) ([Demo](https://medusa-nextjs-commerce.vercel.app/))
-- [Prodigy Commerce](https://github.com/prodigycommerce/nextjs-commerce) ([Demo](https://prodigy-nextjs-commerce.vercel.app/))
-- [Saleor](https://github.com/saleor/nextjs-commerce) ([Demo](https://saleor-commerce.vercel.app/))
-- [Shopware](https://github.com/shopwareLabs/vercel-commerce) ([Demo](https://shopware-vercel-commerce-react.vercel.app/))
-- [Swell](https://github.com/swellstores/verswell-commerce) ([Demo](https://verswell-commerce.vercel.app/))
-- [Umbraco](https://github.com/umbraco/Umbraco.VercelCommerce.Demo) ([Demo](https://vercel-commerce-demo.umbraco.com/))
-- [Wix](https://github.com/wix/headless-templates/tree/main/nextjs/commerce) ([Demo](https://wix-nextjs-commerce.vercel.app/))
-- [Fourthwall](https://github.com/FourthwallHQ/vercel-commerce) ([Demo](https://vercel-storefront.fourthwall.app/))
-
-> Note: Providers, if you are looking to use similar products for your demo, you can [download these assets](https://drive.google.com/file/d/1q_bKerjrwZgHwCw0ovfUMW6He9VtepO_/view?usp=sharing).
-
-## Integrations
-
-Integrations enable upgraded or additional functionality for Next.js Commerce
-
-- [Orama](https://github.com/oramasearch/nextjs-commerce) ([Demo](https://vercel-commerce.oramasearch.com/))
-
-  - Upgrades search to include typeahead with dynamic re-rendering, vector-based similarity search, and JS-based configuration.
-  - Search runs entirely in the browser for smaller catalogs or on a CDN for larger.
-
-- [React Bricks](https://github.com/ReactBricks/nextjs-commerce-rb) ([Demo](https://nextjs-commerce.reactbricks.com/))
-  - Edit pages, product details, and footer content visually using [React Bricks](https://www.reactbricks.com) visual headless CMS.
-
-## Running locally
-
-You will need to use the environment variables [defined in `.env.example`](.env.example) to run Next.js Commerce. It's recommended you use [Vercel Environment Variables](https://vercel.com/docs/concepts/projects/environment-variables) for this, but a `.env` file is all that is necessary.
-
-> Note: You should not commit your `.env` file or it will expose secrets that will allow others to control your Shopify store.
-
-1. Install Vercel CLI: `npm i -g vercel`
-2. Link local instance with Vercel and GitHub accounts (creates `.vercel` directory): `vercel link`
-3. Download your environment variables: `vercel env pull`
+Instalá las dependencias y creá un archivo local de entorno:
 
 ```bash
 pnpm install
+cp .env.example .env.local
+```
+
+En `.env.local`, configurá `SITE_NAME`, `SHOPIFY_STORE_DOMAIN` y
+`SHOPIFY_STOREFRONT_ACCESS_TOKEN`. `SHOPIFY_REVALIDATION_SECRET` se usa para
+proteger la ruta de revalidación. No subas `.env.local` ni publiques sus
+secretos.
+
+Iniciá el servidor:
+
+```bash
 pnpm dev
 ```
 
-Your app should now be running on [localhost:3000](http://localhost:3000/).
+Abrí [http://localhost:3000](http://localhost:3000).
 
-<details>
-  <summary>Expand if you work at Vercel and want to run locally and / or contribute</summary>
+Si Shopify no está configurado, el sitio muestra productos de ejemplo y un
+carrito de preview guardado en el navegador. Esos productos no se envían a
+Shopify ni representan inventario publicado.
 
-1. Run `vc link`.
-1. Select the `Vercel Solutions` scope.
-1. Connect to the existing `commerce-shopify` project.
-1. Run `vc env pull` to get environment variables.
-1. Run `pnpm dev` to ensure everything is working correctly.
-</details>
+## Producción
 
-## Vercel, Next.js Commerce, and Shopify Integration Guide
+```bash
+pnpm build
+pnpm start
+```
 
-You can use this comprehensive [integration guide](https://vercel.com/docs/integrations/ecommerce/shopify) with step-by-step instructions on how to configure Shopify as a headless CMS using Next.js Commerce as your headless Shopify storefront on Vercel.
+Configurá las variables de entorno de Shopify y `SHOPIFY_REVALIDATION_SECRET`
+en la plataforma de despliegue antes de publicar.
+
+## Documentación del proyecto
+
+- [Diseño y criterios visuales](docs/design.md)
+- [Configuración de Shopify para obras](docs/art-shopify-setup.md)
+- [Contrato de datos del catálogo](docs/storefront-api.md)
+- [Guías para crear imágenes](docs/creacion-imagenes/README.md)
