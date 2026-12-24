@@ -1,22 +1,46 @@
-import { GridTileImage } from "components/grid/tile";
 import Footer from "components/layout/footer";
 import { Gallery } from "components/product/gallery";
 import { ProductDescription } from "components/product/product-description";
 import { HIDDEN_PRODUCT_TAG } from "lib/constants";
-import { getProduct, getProductRecommendations } from "lib/shopify";
-import type { Image } from "lib/shopify/types";
+import {
+  getArtworkDetails,
+  getCollectionProducts,
+  getProduct,
+} from "lib/shopify";
+import type { Image as ShopifyImage } from "lib/shopify/types";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { previewProducts } from "lib/storefront/preview-products";
+import heroImage from "../../../assets/images/hero.webp";
+import { PreviewProductDetails } from "components/product/preview-product-details";
 
 export async function generateMetadata(props: {
   params: Promise<{ handle: string }>;
 }): Promise<Metadata> {
   const params = await props.params;
-  const product = await getProduct(params.handle);
+  const product = await getPageProduct(params.handle);
 
-  if (!product) return notFound();
+  if (!product) {
+    const sample = previewProducts.find((item) => item.id === params.handle);
+    if (sample && sample.id !== "preview-riego") {
+      return {
+        title: "Riego medicinal W’ke | W’ke",
+        description: sample.description,
+        robots: { index: false, follow: true },
+        alternates: { canonical: "/product/preview-riego" },
+      };
+    }
+    if (!sample) return notFound();
+    return {
+      title: `${sample.title} | W’ke`,
+      description: sample.description,
+      robots: { index: false, follow: true },
+    };
+  }
 
   const { url, width, height, altText: alt } = product.featuredImage || {};
   const indexable = !product.tags.includes(HIDDEN_PRODUCT_TAG);
@@ -49,11 +73,70 @@ export async function generateMetadata(props: {
 
 export default async function ProductPage(props: {
   params: Promise<{ handle: string }>;
+  searchParams: Promise<{
+    source?: string | string[];
+    presentacion?: string | string[];
+  }>;
 }) {
-  const params = await props.params;
-  const product = await getProduct(params.handle);
+  const [params, searchParams] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ]);
+  const product = await getPageProduct(params.handle);
 
-  if (!product) return notFound();
+  if (!product) {
+    const sample = previewProducts.find((item) => item.id === params.handle);
+    if (sample && sample.id !== "preview-riego") {
+      return redirect("/product/preview-riego");
+    }
+    if (!sample) return notFound();
+    return (
+      <>
+        <main className="min-h-[70vh] bg-[#FAF8F4] px-5 py-10 text-[#102B50] sm:px-8 sm:py-14 lg:px-12 lg:py-16">
+          <div className="mx-auto max-w-[1440px]">
+            <Link
+              href="/tienda"
+              className="inline-flex items-center gap-2 text-xs text-[#466581] hover:text-[#D92F36]"
+            >
+              <ArrowLeft aria-hidden="true" className="size-4" /> Volver a la
+              tienda
+            </Link>
+            <div className="mt-6 grid items-start gap-10 lg:grid-cols-[1.08fr_0.92fr] lg:gap-16">
+              <div>
+                <figure>
+                  <Suspense
+                    fallback={
+                      <div className="aspect-square w-full max-w-[760px] bg-[#F1EDE4]" />
+                    }
+                  >
+                    <Gallery
+                      images={[
+                        {
+                          src: heroImage.src,
+                          altText:
+                            "Frasco de Riego medicinal W’ke entre plantas y agua",
+                        },
+                      ]}
+                    />
+                  </Suspense>
+                </figure>
+              </div>
+              <PreviewProductDetails
+                title={sample.title}
+                description={sample.description}
+                initialVolume={
+                  typeof searchParams.presentacion === "string"
+                    ? searchParams.presentacion
+                    : undefined
+                }
+              />
+            </div>
+          </div>
+        </main>
+        <Footer />
+      </>
+    );
+  }
 
   const productJsonLd = {
     "@context": "https://schema.org",
@@ -71,6 +154,11 @@ export default async function ProductPage(props: {
       lowPrice: product.priceRange.minVariantPrice.amount,
     },
   };
+  const isArtwork =
+    searchParams.source === "arte" || product.tags.includes("wke-obra");
+  const artworkDetails = isArtwork
+    ? await getArtworkDetails(params.handle)
+    : undefined;
 
   return (
     <>
@@ -80,70 +168,51 @@ export default async function ProductPage(props: {
           __html: JSON.stringify(productJsonLd),
         }}
       />
-      <div className="mx-auto max-w-(--breakpoint-2xl) px-4">
-        <div className="flex flex-col rounded-lg border border-neutral-200 bg-white p-8 md:p-12 lg:flex-row lg:gap-8 dark:border-neutral-800 dark:bg-black">
-          <div className="h-full w-full basis-full lg:basis-4/6">
-            <Suspense
-              fallback={
-                <div className="relative aspect-square h-full max-h-[550px] w-full overflow-hidden" />
-              }
-            >
-              <Gallery
-                images={product.images.slice(0, 5).map((image: Image) => ({
-                  src: image.url,
-                  altText: image.altText,
-                }))}
-              />
-            </Suspense>
-          </div>
+      <main className="min-h-[70vh] bg-[#FAF8F4] px-5 py-10 text-[#102B50] sm:px-8 sm:py-14 lg:px-12 lg:py-16">
+        <div className="mx-auto max-w-[1440px]">
+          <div className="grid items-start gap-10 lg:grid-cols-[1.1fr_0.9fr] lg:gap-16">
+            <div className="w-full">
+              <Suspense
+                fallback={
+                  <div className="relative aspect-square h-full max-h-[550px] w-full overflow-hidden" />
+                }
+              >
+                <Gallery
+                  images={product.images.map((image: ShopifyImage) => ({
+                    src: image.url,
+                    altText: image.altText,
+                  }))}
+                />
+              </Suspense>
+            </div>
 
-          <div className="basis-full lg:basis-2/6">
-            <Suspense fallback={null}>
-              <ProductDescription product={product} />
-            </Suspense>
+            <div className="w-full">
+              <Suspense fallback={null}>
+                <ProductDescription
+                  product={product}
+                  isArtwork={isArtwork}
+                  artworkDetails={artworkDetails}
+                />
+              </Suspense>
+            </div>
           </div>
         </div>
-        <RelatedProducts id={product.id} />
-      </div>
-      <Footer />
+      </main>
+      <Footer visualStyle={isArtwork ? "editorial" : "standard"} />
     </>
   );
 }
 
-async function RelatedProducts({ id }: { id: string }) {
-  const relatedProducts = await getProductRecommendations(id);
+async function getPageProduct(handle: string) {
+  const product = await getProduct(handle);
+  if (product || handle !== "preview-riego") return product;
 
-  if (!relatedProducts.length) return null;
-
+  const featuredProducts = await getCollectionProducts({
+    collection: "hidden-homepage-featured-items",
+  });
   return (
-    <div className="py-8">
-      <h2 className="mb-4 text-2xl font-bold">Related Products</h2>
-      <ul className="flex w-full gap-4 overflow-x-auto pt-1">
-        {relatedProducts.map((product) => (
-          <li
-            key={product.handle}
-            className="aspect-square w-full flex-none min-[475px]:w-1/2 sm:w-1/3 md:w-1/4 lg:w-1/5"
-          >
-            <Link
-              className="relative h-full w-full"
-              href={`/product/${product.handle}`}
-              prefetch={true}
-            >
-              <GridTileImage
-                alt={product.title}
-                label={{
-                  title: product.title,
-                  amount: product.priceRange.maxVariantPrice.amount,
-                  currencyCode: product.priceRange.maxVariantPrice.currencyCode,
-                }}
-                src={product.featuredImage?.url}
-                fill
-                sizes="(min-width: 1024px) 20vw, (min-width: 768px) 25vw, (min-width: 640px) 33vw, (min-width: 475px) 50vw, 100vw"
-              />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </div>
+    featuredProducts.find((item) =>
+      item.title.toLowerCase().includes("riego medicinal"),
+    ) ?? featuredProducts[0]
   );
 }

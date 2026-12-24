@@ -32,10 +32,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   );
 
   const pagesPromise = getPages().then((pages) =>
-    pages.map((page) => ({
-      url: `${baseUrl}/${page.handle}`,
-      lastModified: page.updatedAt,
-    })),
+    pages
+      .filter((page) => page.handle !== "inicio")
+      .map((page) => ({
+        url: `${baseUrl}/${page.handle}`,
+        lastModified: page.updatedAt,
+      })),
   );
 
   let fetchedRoutes: Route[] = [];

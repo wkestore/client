@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowLeftIcon, ArrowRightIcon } from "@heroicons/react/24/outline";
-import { GridTileImage } from "components/grid/tile";
+import { ArrowLeft, ArrowRight, Leaf } from "lucide-react";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
 
@@ -12,78 +11,54 @@ export function Gallery({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const imageIndex = searchParams.has("image")
-    ? parseInt(searchParams.get("image")!)
-    : 0;
+  const requestedIndex = Number.parseInt(searchParams.get("image") ?? "0", 10);
+  const imageIndex =
+    Number.isInteger(requestedIndex) && requestedIndex >= 0
+      ? requestedIndex % Math.max(images.length, 1)
+      : 0;
+  const activeImage = images[imageIndex];
 
-  const updateImage = (index: string) => {
+  const updateImage = (index: number) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("image", index);
+    params.set("image", index.toString());
     router.replace(`?${params.toString()}`, { scroll: false });
   };
 
-  const nextImageIndex = imageIndex + 1 < images.length ? imageIndex + 1 : 0;
+  const hasImages = images.length > 0;
+  const hasMultipleImages = images.length > 1;
   const previousImageIndex =
-    imageIndex === 0 ? images.length - 1 : imageIndex - 1;
-
-  const buttonClassName =
-    "h-full px-6 transition-all ease-in-out hover:scale-110 hover:text-black dark:hover:text-white flex items-center justify-center";
+    (imageIndex - 1 + Math.max(images.length, 1)) % Math.max(images.length, 1);
+  const nextImageIndex = (imageIndex + 1) % Math.max(images.length, 1);
 
   return (
-    <form>
-      <div className="relative aspect-square h-full max-h-[550px] w-full overflow-hidden">
-        {images[imageIndex] && (
-          <Image
-            className="h-full w-full object-contain"
-            fill
-            sizes="(min-width: 1024px) 66vw, 100vw"
-            alt={images[imageIndex]?.altText as string}
-            src={images[imageIndex]?.src as string}
-            priority={true}
-          />
-        )}
-
-        {images.length > 1 ? (
-          <div className="absolute bottom-[15%] flex w-full justify-center">
-            <div className="mx-auto flex h-11 items-center rounded-full border border-white bg-neutral-50/80 text-neutral-500 backdrop-blur-sm dark:border-black dark:bg-neutral-900/80">
-              <button
-                formAction={() => updateImage(previousImageIndex.toString())}
-                aria-label="Previous product image"
-                className={buttonClassName}
-              >
-                <ArrowLeftIcon className="h-5" />
-              </button>
-              <div className="mx-1 h-6 w-px bg-neutral-500"></div>
-              <button
-                formAction={() => updateImage(nextImageIndex.toString())}
-                aria-label="Next product image"
-                className={buttonClassName}
-              >
-                <ArrowRightIcon className="h-5" />
-              </button>
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      {images.length > 1 ? (
-        <ul className="my-12 flex items-center flex-wrap justify-center gap-2 overflow-auto py-1 lg:mb-0">
+    <div
+      className={`grid gap-3 ${hasImages ? "grid-cols-1 lg:grid-cols-[76px_minmax(0,1fr)] lg:gap-4" : "grid-cols-1"}`}
+    >
+      {hasImages ? (
+        <ul
+          aria-label="Imágenes del producto"
+          className="order-2 -mx-1 flex max-w-full gap-2 overflow-x-auto py-1 [scrollbar-width:thin] lg:order-1 lg:mx-0 lg:max-h-[760px] lg:flex-col lg:overflow-x-hidden lg:overflow-y-auto"
+        >
           {images.map((image, index) => {
             const isActive = index === imageIndex;
-
             return (
-              <li key={image.src} className="h-20 w-20">
+              <li
+                key={`${image.src}-${index}`}
+                className="size-16 shrink-0 sm:size-[72px]"
+              >
                 <button
-                  formAction={() => updateImage(index.toString())}
-                  aria-label="Select product image"
-                  className="h-full w-full"
+                  type="button"
+                  onClick={() => updateImage(index)}
+                  aria-label={`Ver imagen ${index + 1}`}
+                  aria-pressed={isActive}
+                  className={`relative size-full overflow-hidden border-2 bg-[#F1EDE4] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#D92F36] ${isActive ? "border-[#D92F36]" : "border-transparent hover:border-[#AEBCC6]"}`}
                 >
-                  <GridTileImage
-                    alt={image.altText}
+                  <Image
                     src={image.src}
-                    width={80}
-                    height={80}
-                    active={isActive}
+                    alt={image.altText}
+                    fill
+                    sizes="80px"
+                    className="object-contain"
                   />
                 </button>
               </li>
@@ -91,6 +66,61 @@ export function Gallery({
           })}
         </ul>
       ) : null}
-    </form>
+
+      <div
+        role="region"
+        aria-label="Galería del producto"
+        className={`relative order-1 aspect-square w-full max-w-[760px] overflow-hidden bg-[#F1EDE4] ${hasImages ? "lg:order-2" : ""}`}
+      >
+        {activeImage ? (
+          <Image
+            key={activeImage.src}
+            className="object-contain"
+            fill
+            sizes="(min-width: 1024px) 48vw, 100vw"
+            alt={activeImage.altText}
+            src={activeImage.src}
+            priority
+          />
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-[#466581]">
+            <Leaf aria-hidden="true" className="size-10 stroke-[1.2]" />
+            <span className="text-xs">Imagen por venir</span>
+          </div>
+        )}
+
+        {hasImages ? (
+          <>
+            <span aria-live="polite" className="sr-only">
+              Imagen {imageIndex + 1} de {images.length}
+            </span>
+            <div className="absolute bottom-4 right-4 flex border border-[#D4DCDF] bg-[#FAF8F4]/95 text-[#466581] backdrop-blur-sm">
+              <button
+                type="button"
+                onClick={() => updateImage(previousImageIndex)}
+                aria-label="Ver imagen anterior"
+                disabled={!hasMultipleImages}
+                className="grid size-11 place-items-center transition-colors hover:text-[#D92F36] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D92F36] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ArrowLeft aria-hidden="true" className="size-5" />
+              </button>
+              <span className="flex items-center border-x border-[#D4DCDF] px-2 font-sans text-[10px] tabular-nums tracking-[0.08em]">
+                {String(imageIndex + 1).padStart(2, "0")} /{" "}
+                {String(images.length).padStart(2, "0")}
+              </span>
+              <button
+                type="button"
+                onClick={() => updateImage(nextImageIndex)}
+                aria-label="Ver imagen siguiente"
+                disabled={!hasMultipleImages}
+                className="grid size-11 place-items-center transition-colors hover:text-[#D92F36] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#D92F36] disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <ArrowRight aria-hidden="true" className="size-5" />
+              </button>
+            </div>
+          </>
+        ) : null}
+      </div>
+    </div>
   );
 }

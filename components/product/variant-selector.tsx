@@ -38,6 +38,19 @@ export function VariantSelector({
       {},
     ),
   }));
+  const defaultVariant =
+    variants.find((variant) => variant.availableForSale) ?? variants[0];
+  const selectedVariant =
+    variants.find(
+      (variant) =>
+        variant.availableForSale &&
+        variant.selectedOptions.every((selectedOption) => {
+          const requestedValue = searchParams.get(
+            selectedOption.name.toLowerCase(),
+          );
+          return !requestedValue || requestedValue === selectedOption.value;
+        }),
+    ) ?? defaultVariant;
 
   const updateOption = (name: string, value: string) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -47,9 +60,11 @@ export function VariantSelector({
 
   return options.map((option) => (
     <form key={option.id}>
-      <dl className="mb-8">
-        <dt className="mb-4 text-sm uppercase tracking-wide">{option.name}</dt>
-        <dd className="flex flex-wrap gap-3">
+      <dl className="mb-7">
+        <dt className="home-field-label mb-3">
+          Elige {option.name.toLowerCase()}
+        </dt>
+        <dd className="flex flex-wrap gap-2">
           {option.values.map((value) => {
             const optionNameLowerCase = option.name.toLowerCase();
 
@@ -75,22 +90,29 @@ export function VariantSelector({
             );
 
             // The option is active if it's in the selected options.
-            const isActive = searchParams.get(optionNameLowerCase) === value;
+            const selectedValue =
+              searchParams.get(optionNameLowerCase) ??
+              selectedVariant?.selectedOptions.find(
+                (selectedOption) =>
+                  selectedOption.name.toLowerCase() === optionNameLowerCase,
+              )?.value;
+            const isActive = selectedValue === value;
 
             return (
               <button
-                formAction={() => updateOption(optionNameLowerCase, value)}
+                type="button"
+                onClick={() => updateOption(optionNameLowerCase, value)}
                 key={value}
                 aria-disabled={!isAvailableForSale}
                 disabled={!isAvailableForSale}
                 title={`${option.name} ${value}${!isAvailableForSale ? " (Out of Stock)" : ""}`}
                 className={clsx(
-                  "flex min-w-[48px] items-center justify-center rounded-full border bg-neutral-100 px-2 py-1 text-sm dark:border-neutral-800 dark:bg-neutral-900",
+                  "flex min-h-11 min-w-[48px] items-center justify-center border bg-[#FAF8F4] px-4 py-2 text-sm text-[#102B50] transition-colors",
                   {
-                    "cursor-default ring-2 ring-blue-600": isActive,
-                    "ring-1 ring-transparent transition duration-300 ease-in-out hover:ring-blue-600":
+                    "border-[#D92F36] bg-[#F1EDE4]": isActive,
+                    "border-[#AEBCC6] hover:border-[#D92F36]":
                       !isActive && isAvailableForSale,
-                    "relative z-10 cursor-not-allowed overflow-hidden bg-neutral-100 text-neutral-500 ring-1 ring-neutral-300 before:absolute before:inset-x-0 before:-z-10 before:h-px before:-rotate-45 before:bg-neutral-300 before:transition-transform dark:bg-neutral-900 dark:text-neutral-400 dark:ring-neutral-700 dark:before:bg-neutral-700":
+                    "cursor-not-allowed border-[#D4DCDF] text-[#9CAAB2] line-through":
                       !isAvailableForSale,
                   },
                 )}
