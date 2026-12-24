@@ -1,76 +1,128 @@
+import Image from "next/image";
 import Link from "next/link";
 
 import FooterMenu from "components/layout/footer-menu";
-import LogoSquare from "components/logo-square";
 import { getMenu } from "lib/shopify";
 import { Suspense } from "react";
+import { ArrowUpRight, Mail } from "lucide-react";
 
-const { COMPANY_NAME, SITE_NAME } = process.env;
-
-export default async function Footer() {
+export default async function Footer({
+  visualStyle = "standard",
+}: {
+  visualStyle?: "standard" | "editorial";
+}) {
   const currentYear = new Date().getFullYear();
-  const copyrightDate = 2023 + (currentYear > 2023 ? `-${currentYear}` : "");
-  const skeleton =
-    "w-full h-6 animate-pulse rounded-sm bg-neutral-200 dark:bg-neutral-700";
+  const skeleton = "h-5 w-full animate-pulse rounded-sm bg-[#E9E4D9]";
   const menu = await getMenu("next-js-frontend-footer-menu");
-  const copyrightName = COMPANY_NAME || SITE_NAME || "";
 
   return (
-    <footer className="text-sm text-neutral-500 dark:text-neutral-400">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-6 border-t border-neutral-200 px-6 py-12 text-sm md:flex-row md:gap-12 md:px-4 min-[1320px]:px-0 dark:border-neutral-700">
-        <div>
+    <footer
+      data-visual-style={visualStyle}
+      className="border-t-2 border-[#D92F36] bg-[#FAF8F4] text-[#466581]"
+    >
+      <div className="mx-auto grid w-full max-w-[1440px] gap-10 px-6 py-12 sm:px-10 md:grid-cols-[1.25fr_0.8fr_0.8fr_1fr] md:gap-10 md:py-14 lg:px-14">
+        <div className="max-w-xs">
           <Link
-            className="flex items-center gap-2 text-black md:pt-1 dark:text-white"
+            aria-label="Inicio"
+            className="inline-flex items-center gap-3 text-[#102B50]"
             href="/"
           >
-            <LogoSquare size="sm" />
-            <span className="uppercase">{SITE_NAME}</span>
+            <Image
+              src="/logo3.png"
+              alt="Logo W’ke"
+              width={52}
+              height={52}
+              className="h-[52px] w-[52px] object-contain"
+            />
+            <span className="font-serif text-2xl font-semibold tracking-[-0.03em]">
+              W’ke
+            </span>
+          </Link>
+          <p className="mt-4 text-sm leading-6 text-[#466581]">
+            Productos, arte y saberes conectados con el territorio.
+          </p>
+        </div>
+        <div>
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#102B50]">
+            Navegación
+          </p>
+          <Suspense
+            fallback={
+              <div className="flex max-w-[200px] flex-col gap-3">
+                {Array.from({ length: 4 }, (_, i) => (
+                  <div key={i} className={skeleton} />
+                ))}
+              </div>
+            }
+          >
+            {menu.length ? (
+              <FooterMenu menu={menu} visualStyle="editorial" />
+            ) : (
+              <Link
+                className="home-footer-link inline-block py-1.5"
+                href="/tienda"
+              >
+                Tienda
+              </Link>
+            )}
+          </Suspense>
+        </div>
+        <div>
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#102B50]">
+            W’ke
+          </p>
+          <ul className="flex flex-col gap-0.5 text-sm">
+            <li>
+              <Link
+                className="inline-block py-1.5 hover:text-[#D92F36]"
+                href="/nuestra_historia"
+              >
+                Nuestra historia
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="inline-block py-1.5 hover:text-[#D92F36]"
+                href="/arte"
+              >
+                Arte y creación
+              </Link>
+            </li>
+            <li>
+              <Link
+                className="inline-block py-1.5 hover:text-[#D92F36]"
+                href="/contacto"
+              >
+                Contacto
+              </Link>
+            </li>
+          </ul>
+        </div>
+        <div className="border-t border-[#D4DCDF] pt-5 md:border-t-0 md:pt-0">
+          <p className="mb-4 text-xs font-semibold uppercase tracking-[0.12em] text-[#102B50]">
+            Atención al cliente
+          </p>
+          <p className="mb-3 text-sm leading-6">¿Tienes una pregunta? Escríbenos y te ayudamos.</p>
+          <a
+            href="mailto:contacto@wke.com"
+            className="inline-flex items-center gap-2 text-sm text-[#102B50] underline decoration-[#C6B7A5] underline-offset-4 transition-colors hover:text-[#D92F36]"
+          >
+            <Mail aria-hidden="true" size={16} strokeWidth={1.5} /> contacto@wke.com
+          </a>
+          <Link
+            href="/contacto"
+            className="mt-4 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-[0.08em] text-[#D92F36] hover:text-[#102B50]"
+          >
+            Más información <ArrowUpRight aria-hidden="true" size={15} />
           </Link>
         </div>
-        <Suspense
-          fallback={
-            <div className="flex h-[188px] w-[200px] flex-col gap-2">
-              <div className={skeleton} />
-              <div className={skeleton} />
-              <div className={skeleton} />
-              <div className={skeleton} />
-              <div className={skeleton} />
-              <div className={skeleton} />
-            </div>
-          }
-        >
-          <FooterMenu menu={menu} />
-        </Suspense>
-        <div className="md:ml-auto">
-          <a
-            className="flex h-8 w-max flex-none items-center justify-center rounded-md border border-neutral-200 bg-white text-xs text-black dark:border-neutral-700 dark:bg-black dark:text-white"
-            aria-label="Deploy on Vercel"
-            href="https://vercel.com/templates/next.js/nextjs-commerce"
-          >
-            <span className="px-3">▲</span>
-            <hr className="h-full border-r border-neutral-200 dark:border-neutral-700" />
-            <span className="px-3">Deploy</span>
-          </a>
-        </div>
       </div>
-      <div className="border-t border-neutral-200 py-6 text-sm dark:border-neutral-700">
-        <div className="mx-auto flex w-full max-w-7xl flex-col items-center gap-1 px-4 md:flex-row md:gap-0 md:px-4 min-[1320px]:px-0">
-          <p>
-            &copy; {copyrightDate} {copyrightName}
-            {copyrightName.length && !copyrightName.endsWith(".")
-              ? "."
-              : ""}{" "}
-            All rights reserved.
-          </p>
-          <hr className="mx-4 hidden h-4 w-[1px] border-l border-neutral-400 md:inline-block" />
-          <p>
-            <a href="https://github.com/vercel/commerce">View the source</a>
-          </p>
-          <p className="md:ml-auto">
-            <a href="https://vercel.com" className="text-black dark:text-white">
-              Created by ▲ Vercel
-            </a>
-          </p>
+      <div className="border-t border-[#D4DCDF] bg-[#F1EDE4] py-5 text-xs">
+        <div
+          className="mx-auto flex w-full max-w-[1440px] flex-col gap-1 px-6 sm:px-10 md:flex-row md:items-center md:justify-between md:gap-4 lg:px-14"
+        >
+          <p>&copy; {currentYear} W’ke. Todos los derechos reservados.</p>
+          <p>Hecho con cuidado en Colombia.</p>
         </div>
       </div>
     </footer>
